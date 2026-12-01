@@ -1,0 +1,47 @@
+const { JSDOM } = require('jsdom');
+const APP=require('path').resolve(__dirname,'../index.html');
+let pass=0,fail=0;
+function ok(c,m,x){ if(c){pass++;console.log('  PASS  '+m);}else{fail++;console.log('  FAIL  '+m+(x!==undefined?'  → '+JSON.stringify(x):''));} }
+function load(){return new Promise(res=>{JSDOM.fromFile(APP,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,url:'file://'+APP,beforeParse:w=>{w.scrollTo=function(){};w.confirm=function(){return true;};}}).then(dom=>{const errs=[];dom.window.addEventListener('error',e=>errs.push(String(e.message)));setTimeout(()=>res({w:dom.window,errs}),500);});});}
+(async function(){
+  const t=await load(), w=t.w, d=w.document;
+  w.eval(`roster.length=0;[['山','一','東'],['川','二','東'],['海','三','西'],['空','四','西']].forEach(function(a,i){roster.push({id:i+1,sei:a[0],mei:a[1],han:a[2],aggTarget:true,nyushin:'',shokai:''});});hanList=[{name:'東'},{name:'西'}];saveRoster();initAggData();buildHanSelects();`);
+  const K=(h,n)=>JSON.stringify(h+'__'+n);
+  console.log('\n[申込書の対象項目]');
+  const formIds=w.eval("items.filter(function(i){return i.form;}).map(function(i){return i.id;}).join(',')");
+  ok(formIds==='kuyou,toyo,kyu5,kyu4,kyu3','御供養・登用・5級・4級・3級だけ',formIds);
+  console.log('\n[集計表]');
+  w.eval("activeItemIds=['kuyou','sobu','toyo'];renderItemChecks();document.getElementById('agg-han').value='__all__';renderAggTable();renderAggSummary();");
+  let head=d.getElementById('agg-thead').textContent;
+  ok((head.match(/申込書/g)||[]).length===2,'御供養・登用に申込書の列（総部集会にはない）',head);
+  const btns=()=>d.querySelectorAll('#agg-tbody button[onclick^="togForm"]');
+  ok(btns().length===8,'1人×2項目のチェックボタン（4人×2）',btns().length);
+  btns()[0].click(); btns()[2].click();
+  ok(w.eval("aggData["+K('東','山一')+"].kuyou.form")===true&&w.eval("aggData["+K('東','川二')+"].kuyou.form")===true,'チェックが記録される');
+  ok(w.eval("countForms('kuyou')")===2&&/御供養 申込書/.test(d.getElementById('agg-scards').textContent),'枚数＝チェックの数（サマリーカードにも出る）');
+  ok(/class="ckb on"/.test(d.getElementById('agg-tbody').innerHTML),'押すと✓表示');
+  console.log('\n[メール]');
+  w.eval("itemModes.kuyou='result';aggData["+K('東','山一')+"].kuyou.result=1.5;aggData["+K('西','海三')+"].kuyou.result=0.5;aggData["+K('東','山一')+"].toyo.form=true;");
+  w.generateMail(); let txt=d.getElementById('ml-text').value; console.log(txt.split('\n').map(l=>'    '+l).join('\n'));
+  ok(/御供養結果　2名 \/ 2\.0万円／申込書2枚/.test(txt),'御供養：結果の合計＋申込書2枚');
+  ok(/登用試験掴み　A0名、B0名、C0名（0\.0）／申込書1枚/.test(txt),'登用：掴み行にも申込書1枚');
+  ok(!/総部集会.*申込書/.test(txt),'申込書のない項目には付かない');
+  ok(!/申込書.*山/.test(txt.replace(/申込書\d枚/g,'')),'申込書を書いた人の名前は出さない');
+  console.log('\n[保存・分析・リセット]');
+  d.getElementById('agg-date').value='2026-12-07';
+  w.eval("itemModes.toyo='result';");
+  w.saveResult();
+  const e=w.eval("JSON.stringify(aggHistory[0])"); const eo=JSON.parse(e);
+  ok(eo.summary.kuyou.forms===2&&eo.summary.toyo.forms===1,'記録に申込書枚数が入る',eo.summary);
+  ok(eo.members['東__山一'].kuyou.form===true&&!eo.members['西__海三'].kuyou.form,'個人別記録に申込書のチェックが入る');
+  w.eval("activeItemIds=['kuyou','toyo'];renderAnalysisItemChecks();analysisSelectAll(true);document.getElementById('analysis-start').value='';document.getElementById('analysis-end').value='';renderAnalysisPreview();");
+  const prev=d.getElementById('analysis-preview').value;
+  ok(/御供養\(申込書\)/.test(prev)&&/登用試験\(申込書\)/.test(prev),'分析の表に申込書の列',prev.split('\n')[0]);
+  let csv=null; w.downloadCSV=function(n,rows){csv=rows;};
+  w.exportAnalysisMemberCSV();
+  ok(csv&&csv[0].indexOf('御供養(申込書)')>0&&csv.some(r=>r[2]==='山一'&&r[csv[0].indexOf('御供養(申込書)')]==='○'),'個人別CSVに申込書○',csv&&csv[0]);
+  w.resetResult();
+  ok(w.eval("countForms('kuyou')")===0&&w.eval("countForms('toyo')")===0,'リセットで申込書のチェックも消える');
+  ok(t.errs.length===0,'実行時エラーなし',t.errs);
+  console.log('\n結果: PASS '+pass+' / FAIL '+fail); process.exit(fail?1:0);
+})();
