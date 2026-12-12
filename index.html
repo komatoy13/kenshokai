@@ -235,6 +235,21 @@ input:focus,select:focus{outline:none;border-color:#1a6bbf;}
 .vr-help{margin:0 14px;padding:8px 10px;background:#fff8e1;border-radius:6px;font-size:13px;color:#4a3b00;min-height:20px;}
 .vr-selbar{margin:6px 14px 0;padding:8px 10px;background:#e8f4ec;border-radius:6px;font-size:13px;color:#146c43;font-weight:bold;}
 .cm-telEdit{margin:8px 0;padding:10px;background:#fff8e1;border-radius:8px;}
+.ct-row{padding:8px 10px;border-bottom:1px solid #eee;}
+.ct-num{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;}
+.ct-num input{width:20px;height:20px;}
+.ct-src{font-size:11px;padding:1px 6px;border-radius:8px;}
+.ct-src.have{background:#e8f4ec;color:#146c43;}.ct-src.new{background:#fff0d6;color:#8a5a00;}
+.vr-se{padding:6px 14px;font-size:13px;}
+.vr-se select{width:100%;padding:9px 6px;font-size:14px;margin-top:4px;}
+.vr-se-t{font-weight:bold;margin:12px 0 2px;}
+.vr-se-st{font-size:12px;color:#555;margin:4px 0 6px;line-height:1.5;}
+.vr-ok{color:#146c43;font-weight:bold;}.vr-ng{color:#b3261e;font-weight:bold;}
+.vr-me-btn{width:54px;padding:6px 2px;background:#fff;border:2px solid #1a73e8;border-radius:8px;color:#1a73e8;font-size:11px;font-weight:bold;line-height:1.3;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer;}
+.vr-me-dot i{display:block;position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px #1a73e8,0 1px 5px rgba(0,0,0,.5);}
+.vr-me-dot b{position:absolute;left:12px;top:-10px;white-space:nowrap;font-size:11px;color:#1a73e8;background:rgba(255,255,255,.9);padding:1px 4px;border-radius:3px;}
+.vr-num-icon span.vr-home{width:34px;height:34px;border-radius:8px;background:#7b5ea7;font-size:11px;}
+.vr-num-icon.se span{width:30px;height:30px;font-size:12px;}
 
 </style>
 </head>
@@ -672,20 +687,36 @@ input:focus,select:focus{outline:none;border-color:#1a6bbf;}
   <div id="vr-legend" class="vr-legend"></div>
   <div id="vr-selbar" class="vr-selbar"></div>
 
-  <div class="vr-step"><span class="vr-sn">3</span>出発と帰りの場所</div>
-  <div style="padding:6px 14px;font-size:12px">
-    出発：<select id="vr-start-mode"><option value="gps">いまいる場所（現在地）</option><option value="home">自宅など（保存した場所）</option><option value="pin">地図で指定</option><option value="none">決めない</option></select>
-    <span id="vr-start-st" style="color:#666"></span><br>
-    帰り：<select id="vr-end-mode" style="margin-top:6px"><option value="same">出発した場所に戻る</option><option value="last">最後の訪問先で終わる</option><option value="home">自宅など（保存した場所）</option><option value="pin">地図で指定</option></select>
-    <span id="vr-end-st" style="color:#666"></span>
-    <details style="margin-top:8px"><summary style="font-size:12px;color:#1a6bbf">自宅などの場所を設定する（最初の1回）</summary>
-      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn" onclick="vrHomeFromGps()">いまの場所を自宅にする</button>
-        <button class="btn" onclick="vrPickOnMap('home')">地図で自宅を指定</button>
-        <button class="btn" onclick="vrPickOnMap('start')">出発地だけ地図で指定</button>
-        <button class="btn" onclick="vrPickOnMap('end')">帰りの場所だけ地図で指定</button>
-      </div>
-    </details>
+  <div class="vr-step"><span class="vr-sn">3</span>出発する場所と、帰ってくる場所</div>
+  <div class="vr-se">
+    <div class="vr-se-t">🚩 どこから出発しますか？</div>
+    <select id="vr-start-mode">
+      <option value="gps">いま自分がいる場所から（スマホの現在地）</option>
+      <option value="home">自宅など、登録した場所から</option>
+      <option value="pin">地図をタップして決めた場所から</option>
+      <option value="none">決めない（選んだ場所だけ並べる）</option>
+    </select>
+    <div id="vr-start-st" class="vr-se-st"></div>
+    <button class="btn" id="vr-start-pick" style="display:none" onclick="vrPickOnMap('start')">地図をタップして出発地を決める</button>
+
+    <div class="vr-se-t">🏁 どこに帰ってきますか？</div>
+    <select id="vr-end-mode">
+      <option value="same">出発した場所に戻る</option>
+      <option value="last">最後に回った場所で終わる</option>
+      <option value="home">自宅など、登録した場所に帰る</option>
+      <option value="pin">地図をタップして決めた場所に帰る</option>
+    </select>
+    <div id="vr-end-st" class="vr-se-st"></div>
+    <button class="btn" id="vr-end-pick" style="display:none" onclick="vrPickOnMap('end')">地図をタップして帰る場所を決める</button>
+
+    <div class="vr-se-t">📍 いまの場所を確かめる／自宅を登録する</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-s" onclick="vrShowMe(true)">📍 いまの場所を地図に出す</button>
+      <button class="btn" onclick="vrHomeFromGps()">🏠 いまの場所を自宅に登録</button>
+      <button class="btn" onclick="vrPickOnMap('home')">🏠 地図をタップして自宅を登録</button>
+    </div>
+    <div style="font-size:12px;margin-top:4px">自宅の登録：<span id="vr-home-st"></span>　<span style="color:#777">（登録はこの端末だけに保存されます）</span></div>
+    <div style="font-size:12px;color:#666;margin-top:6px">地図の印：青い点＝いまいる場所／「自宅」＝登録した自宅／緑の「出」＝出発／赤い「着」＝帰る場所。地図の右上の「📍現在地」ボタンでも、いまの場所に移動できます。</div>
   </div>
 
   <div class="vr-step"><span class="vr-sn">4</span>近い順に並べて、回る</div>
@@ -724,6 +755,20 @@ input:focus,select:focus{outline:none;border-color:#1a6bbf;}
     <button class="btn" onclick="cmRefilter()">リストを作り直す</button>
     <span id="call-msg" style="font-size:12px;color:#1a8f5a"></span>
   </div>
+  <details class="vr-guide" id="ct-panel" style="display:none">
+    <summary>スマホの連絡先から、名簿に電話番号を取り込む（支隊長）</summary>
+    <div style="font-size:12px;line-height:1.6;margin-top:6px">
+      スマホの連絡先の名前が、名簿の「姓＋名」と同じ人を探して、電話番号を名簿に登録します。連絡先の中身は、この端末の中で照合するだけで、どこにも送りません。1人の番号が3つ以上あるときは、2つまで選びます。<br>
+      <b>Android（Chrome）</b>：下の「連絡先を選ぶ」→ 連絡先の画面で「すべて選択」→ 確定。<br>
+      <b>ファイルで取り込む</b>：連絡先アプリの「書き出し（エクスポート）」で .vcf を作り、下で選びます。
+    </div>
+    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <button class="btn btn-s" id="ct-pick">連絡先を選ぶ（Android）</button>
+      <label class="btn" style="cursor:pointer">連絡先ファイル（.vcf）を選ぶ<input type="file" id="ct-file" accept=".vcf,text/vcard,text/x-vcard" style="display:none"></label>
+    </div>
+    <div id="ct-msg" style="font-size:12px;color:#a23;margin-top:6px"></div>
+    <div id="ct-result"></div>
+  </details>
   <div id="cm-summary" style="padding:6px 14px;font-size:12px;color:#666"></div>
   <div id="cm-body"></div>
   <div class="sec-hd">連絡記録の書き出し</div>
@@ -1260,7 +1305,7 @@ function sw(i){
   if(i===6){ renderKumiTable(); renderHanTable(); renderHanchoBtnList(); renderKumiNameSelect(); }
   if(i===7){ renderAnalysisItemChecks(); renderAnalysisHanSelect(); }
   if(i===8 && typeof renderGraphs==='function') renderGraphs();
-  if(i===9 && typeof cmInit==='function') cmInit();
+  if(i===9 && typeof cmInit==='function'){ cmInit(); if(typeof ctInitPanel==='function') ctInitPanel(); }
   if(i===10 && typeof vrInit==='function') vrInit();
   if(typeof onMenuSwitch==='function') onMenuSwitch(i);
 }
@@ -5939,7 +5984,7 @@ const vr = {
   mode:'pin', tmp:[], radiusKm:2, circle:null, corr:{a:null,b:null,line:null,road:false,km:1,busy:false},
   mk:{},            // 名簿のキー -> 名簿の人（いま地図に出している人）
   plan:{stops:[], startMode:'gps', endMode:'same', startPt:null, endPt:null},
-  fixKey:null, pickFor:null, geoBusy:false, geoCancel:false, routeInfo:null, ready:false
+  fixKey:null, pickFor:null, me:null, meLayer:null, geoBusy:false, geoCancel:false, routeInfo:null, ready:false
 };
 
 /* ---------- 計算（地図がなくても動く部分） ---------- */
@@ -6260,7 +6305,7 @@ function vrGetGps(){
   return new Promise(function(resolve){
     if(!navigator.geolocation){ resolve(null); return; }
     navigator.geolocation.getCurrentPosition(function(p){
-      resolve({lat:p.coords.latitude, lng:p.coords.longitude, label:'現在地', at:Date.now()});
+      resolve({lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, label:'現在地', at:Date.now()});
     }, function(){ resolve(null); }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
   });
 }
@@ -6291,7 +6336,7 @@ async function vrOptimize(){
   if(sm !== 'none'){ start = await vrResolvePoint(sm, 'start'); if(!start) return; }
   if(em === 'same'){ end = start; }
   else if(em !== 'last'){ end = await vrResolvePoint(em, 'end'); if(!end) return; }
-  vr.plan.startPt = sm === 'gps' ? start : vr.plan.startPt;
+  if(sm === 'gps' && start){ vr.me = {lat:start.lat, lng:start.lng, acc:start.acc || 0}; vrDrawMe(); }
   const ord = vrOrder(stops.map(function(s){ return {lat:s.lat, lng:s.lng}; }), start, end);
   vr.plan.stops = ord.map(function(i){ return stops[i]; });
   vr.plan.resolved = {start:start, end:end};
@@ -6494,7 +6539,12 @@ function vrMakeMap(){
   vr.planLayer = L.layerGroup().addTo(vr.map);
   vr.startEndLayer = L.layerGroup().addTo(vr.map);
   vr.drawLayer = L.layerGroup().addTo(vr.map);
+  vr.meLayer = L.layerGroup().addTo(vr.map);
   vr.map.on('click', vrMapClick);
+  const Me = L.Control.extend({options:{position:'topright'}, onAdd:function(){
+    const b = L.DomUtil.create('button', 'vr-me-btn'); b.type = 'button'; b.innerHTML = '📍<br>現在地';
+    L.DomEvent.disableClickPropagation(b); L.DomEvent.on(b, 'click', function(){ vrShowMe(true); }); return b; }});
+  vr.map.addControl(new Me());
 }
 function vrPopupHtml(m){
   const key = cmKey(m);
@@ -6547,18 +6597,64 @@ function vrDivIcon(txt, cls){
 }
 function vrDrawPlan(){
   if(!vrHasMap()) return;
-  vr.planLayer.clearLayers(); vr.routeLayer.clearLayers(); vr.startEndLayer.clearLayers();
+  vr.planLayer.clearLayers(); vr.routeLayer.clearLayers();
   vr.plan.stops.forEach(function(s, i){
     L.marker([s.lat, s.lng], {icon:vrDivIcon(i+1, s.mk ? '' : 'custom'), zIndexOffset:500}).addTo(vr.planLayer);
   });
-  const r = vr.plan.resolved || {};
-  if(r.start) L.marker([r.start.lat, r.start.lng], {icon:vrDivIcon('出', 'se start')}).addTo(vr.startEndLayer);
-  if(r.end && (!r.start || r.end.lat !== r.start.lat || r.end.lng !== r.start.lng)) L.marker([r.end.lat, r.end.lng], {icon:vrDivIcon('着', 'se goal')}).addTo(vr.startEndLayer);
+  vrDrawSE();
   if(vr.routeInfo && vr.routeInfo.road && vr.routeInfo.geom){
     L.geoJSON(vr.routeInfo.geom, {style:{color:'#1a6bbf', weight:4, opacity:0.7}}).addTo(vr.routeLayer);
   } else if(vr.plan.stops.length > 1){
     L.polyline(vrRoutePoints().map(function(p){ return [p.lat, p.lng]; }), {color:'#1a6bbf', weight:3, opacity:0.6, dashArray:'6 6'}).addTo(vr.routeLayer);
   }
+}
+/* 現在地（青い点）・自宅・出発地・帰着地を地図に出す */
+function vrSEPoints(){
+  const home = vrHome(), r = vr.plan.resolved || {};
+  const pick = function(mode, pt){
+    if(mode === 'gps') return vr.me;
+    if(mode === 'home') return home;
+    if(mode === 'pin') return pt;
+    return null;
+  };
+  const start = r.start || pick(vr.plan.startMode, vr.plan.startPt);
+  let end = r.end;
+  if(!end){
+    if(vr.plan.endMode === 'same') end = start;
+    else if(vr.plan.endMode !== 'last') end = pick(vr.plan.endMode, vr.plan.endPt);
+  }
+  return {start:start || null, end:end || null, home:home};
+}
+function vrDrawSE(){
+  if(!vrHasMap() || !vr.startEndLayer) return;
+  vr.startEndLayer.clearLayers();
+  const p = vrSEPoints();
+  const same = p.start && p.end && Math.abs(p.start.lat-p.end.lat) < 1e-6 && Math.abs(p.start.lng-p.end.lng) < 1e-6;
+  if(p.home) L.marker([p.home.lat, p.home.lng], {icon:L.divIcon({className:'vr-num-icon', html:'<span class="vr-home">自宅</span>', iconSize:[34,34], iconAnchor:[17,17]}), zIndexOffset:300}).addTo(vr.startEndLayer);
+  if(p.start) L.marker([p.start.lat, p.start.lng], {icon:vrDivIcon(same ? '出着' : '出', 'se start'), zIndexOffset:400}).addTo(vr.startEndLayer);
+  if(p.end && !same) L.marker([p.end.lat, p.end.lng], {icon:vrDivIcon('着', 'se goal'), zIndexOffset:400}).addTo(vr.startEndLayer);
+}
+function vrDrawMe(){
+  if(!vrHasMap() || !vr.meLayer) return;
+  vr.meLayer.clearLayers();
+  if(!vr.me) return;
+  if(vr.me.acc) L.circle([vr.me.lat, vr.me.lng], {radius:vr.me.acc, color:'#1a73e8', weight:1, fillOpacity:0.1}).addTo(vr.meLayer);
+  L.marker([vr.me.lat, vr.me.lng], {icon:L.divIcon({className:'vr-me-dot', html:'<i></i><b>いまここ</b>', iconSize:[0,0]}), zIndexOffset:1000}).addTo(vr.meLayer);
+}
+// 現在地を取って、地図に青い点で出す
+async function vrShowMe(move){
+  vrSay('vr-opt-msg', '現在地を調べています…（許可を求められたら「許可」を押してください）');
+  const g = await vrGetGps();
+  if(!g){
+    vrSay('vr-opt-msg', '現在地を取得できませんでした。ブラウザの位置情報を許可してください（Chromeは、アドレス欄の左のアイコン → 権限 → 位置情報 → 許可）。スマホ本体の「位置情報」がオフの場合はオンにしてください。');
+    vrRenderSE();
+    return null;
+  }
+  vr.me = {lat:g.lat, lng:g.lng, acc:g.acc || 0, label:'現在地', at:g.at};
+  vrDrawMe(); vrDrawSE(); vrRenderSE();
+  if(move && vrHasMap()) vr.map.setView([g.lat, g.lng], Math.max(vr.map.getZoom(), 14));
+  vrSay('vr-opt-msg', '地図の青い点が、いまいる場所です' + (vr.me.acc ? '（誤差 約' + Math.round(vr.me.acc) + 'm）' : ''));
+  return vr.me;
 }
 function vrFitAll(){
   if(!vrHasMap() || !vr.pts || !vr.pts.length) return;
@@ -6586,7 +6682,7 @@ function vrMapClick(ev){
   }
   if(vr.pickFor){
     const w = vr.pickFor; vr.pickFor = null;
-    if(w === 'home'){ try{ localStorage.setItem('visit_home', JSON.stringify({lat:p.lat, lng:p.lng, label:'自宅など'})); }catch(e){} vrSay('vr-opt-msg', '自宅などの場所を保存しました（この端末だけに保存されます）'); }
+    if(w === 'home'){ try{ localStorage.setItem('visit_home', JSON.stringify({lat:p.lat, lng:p.lng, label:'自宅など'})); }catch(e){} vrSay('vr-opt-msg', '自宅などの場所を登録しました（この端末だけに保存されます。地図の「自宅」の印です）'); }
     else if(w === 'start'){ vr.plan.startPt = {lat:p.lat, lng:p.lng, label:'指定した場所'}; vrSavePlan(); vrSay('vr-opt-msg', '出発地を指定しました'); }
     else { vr.plan.endPt = {lat:p.lat, lng:p.lng, label:'指定した場所'}; vrSavePlan(); vrSay('vr-opt-msg', '帰着地を指定しました'); }
     vrToolHelp(); vrRenderSE();
@@ -6624,17 +6720,24 @@ function vrDrawPoly(){
   ll.forEach(function(x){ L.circleMarker(x, {radius:4, color:'#e6194b'}).addTo(vr.drawLayer); });
 }
 function vrRenderSE(){
-  const s = document.getElementById('vr-start-st'), e = document.getElementById('vr-end-st');
-  if(!s || !e) return;
-  const home = vrHome();
+  const s1 = document.getElementById('vr-start-st'), e1 = document.getElementById('vr-end-st');
+  if(!s1 || !e1) return;
+  const home = vrHome(), sm = vr.plan.startMode, em = vr.plan.endMode;
+  const ok = function(t){ return '<span class="vr-ok">✔ ' + t + '</span>'; }, ng = function(t){ return '<span class="vr-ng">⚠ ' + t + '</span>'; };
   const st = function(mode, pt){
-    if(mode === 'gps') return 'ならべるときに、スマホの現在地を取得します';
-    if(mode === 'home') return home ? '保存済み' : '未保存（下のボタンで設定）';
-    if(mode === 'pin') return pt ? '指定済み' : '未指定（「地図で指定」を押す）';
+    if(mode === 'gps') return vr.me ? ok('いまの場所を確認済み（地図の青い点）') : '「近い順に並べる」を押したときに、いまの場所を調べます。先に確認したいときは「📍いまの場所を地図に出す」を押してください';
+    if(mode === 'home') return home ? ok('自宅などの場所を登録済み（地図の「自宅」）') : ng('自宅がまだ登録されていません。下の「自宅を登録する」で決めてください');
+    if(mode === 'pin') return pt ? ok('地図で指定済み') : ng('まだ決めていません。右の「地図で決める」を押して、地図をタップしてください');
     return '';
   };
-  s.textContent = st(vr.plan.startMode, vr.plan.startPt);
-  e.textContent = vr.plan.endMode === 'same' ? '出発地に戻ります' : vr.plan.endMode === 'last' ? '最後の訪問先で終わります' : st(vr.plan.endMode, vr.plan.endPt);
+  s1.innerHTML = sm === 'none' ? '出発の場所は決めず、選んだ場所だけを近い順に並べます' : st(sm, vr.plan.startPt);
+  e1.innerHTML = em === 'same' ? '出発した場所に戻る順番にします' : em === 'last' ? '最後に回った場所で終わりです（帰りの道は考えません）' : st(em, vr.plan.endPt);
+  const sp = document.getElementById('vr-start-pick'), ep = document.getElementById('vr-end-pick');
+  if(sp) sp.style.display = sm === 'pin' ? '' : 'none';
+  if(ep) ep.style.display = em === 'pin' ? '' : 'none';
+  const hs = document.getElementById('vr-home-st');
+  if(hs) hs.innerHTML = home ? ok('自宅などを登録済み') : '<span style="color:#666">まだ登録していません</span>';
+  vrDrawSE();
 }
 
 function vrInit(){
@@ -6715,8 +6818,8 @@ document.addEventListener('change', function(e){
   if(!pg || !pg.contains(e.target)) return;
   const id = e.target.id;
   if(id === 'vr-han' || id === 'vr-kumi' || id === 'vr-incl-mi' || id === 'vr-color'){ vrRefreshAll(); if(id !== 'vr-color') vrFitAll(); }
-  else if(id === 'vr-start-mode'){ vr.plan.startMode = e.target.value; vrSavePlan(); vrRenderSE(); }
-  else if(id === 'vr-end-mode'){ vr.plan.endMode = e.target.value; vrSavePlan(); vrRenderSE(); }
+  else if(id === 'vr-start-mode'){ vr.plan.startMode = e.target.value; vr.plan.resolved = null; vrSavePlan(); vrRenderSE(); if(e.target.value === 'gps' && !vr.me) vrShowMe(false); }
+  else if(id === 'vr-end-mode'){ vr.plan.endMode = e.target.value; vr.plan.resolved = null; vrSavePlan(); vrRenderSE(); if(e.target.value === 'gps' && !vr.me) vrShowMe(false); }
   else if(id === 'vr-radius'){
     const r = parseFloat(e.target.value);
     if(!isNaN(r) && r > 0){ vr.radiusKm = r; if(vrHasMap()) vrDrawCircle(); }
@@ -6727,8 +6830,10 @@ async function vrHomeFromGps(){
   const g = await vrGetGps();
   if(!g){ vrSay('vr-opt-msg', '現在地を取得できませんでした（位置情報の許可を確認してください）'); return; }
   try{ localStorage.setItem('visit_home', JSON.stringify({lat:g.lat, lng:g.lng, label:'自宅など'})); }catch(e){}
-  vrSay('vr-opt-msg', '現在地を自宅などの場所として保存しました（この端末だけに保存されます）');
+  vr.me = {lat:g.lat, lng:g.lng, acc:g.acc || 0}; vrDrawMe();
+  vrSay('vr-opt-msg', 'いまの場所を自宅などとして登録しました（この端末だけに保存されます。地図の「自宅」の印です）');
   vrRenderSE();
+  if(vrHasMap()) vr.map.setView([g.lat, g.lng], Math.max(vr.map.getZoom(), 13));
 }
 async function vrSearchAndAdd(){
   const q = ((document.getElementById('vr-addr-q') || {}).value || '').trim();
@@ -6740,6 +6845,196 @@ async function vrSearchAndAdd(){
     if(vrHasMap()) vr.map.setView([hit.lat, hit.lng], 14);
     vrSay('vr-opt-msg', '追加しました：' + (hit.title || q));
   }catch(err){ vrSay('vr-opt-msg', '検索できませんでした（' + (err.message || err) + '）'); }
+}
+
+</script>
+<script>
+/* ===== スマホの連絡先から電話番号を名簿に取り込む（支隊長のみ） =====
+   ・Android の Chrome：連絡先を直接選ぶ（Contact Picker）。そのほか .vcf ファイル（連絡先の書き出し）でも読める
+   ・連絡先は端末の中で名簿と照合するだけで、どこにも送らず、保存もしない（保存されるのは、選んだ電話番号だけ）
+   ・名前が名簿の「姓＋名」と一致した人だけが対象。1人の番号が3つ以上あるときは、2つまで選ぶ（名簿は 電話＋予備 の2つ） */
+
+const ct = {entries:[]};
+
+function ctNameKey(s){
+  let t = String(s || '');
+  try{ t = t.normalize('NFKC'); }catch(e){}
+  t = t.replace(/[（(][^）)]*[）)]/g, '')                       // （班長）などを外す
+       .replace(/(さん|様|先生|くん|君|ちゃん|班長|副長|隊長)$/, '')
+       .replace(/[\s　・･\.\-_]/g, '');
+  return t;
+}
+function ctDigits(s){
+  let d = String(s || '');
+  try{ d = d.normalize('NFKC'); }catch(e){}
+  d = d.replace(/\D/g, '');
+  if(d.indexOf('81') === 0 && d.length >= 11 && d.charAt(2) !== '0') d = '0' + d.slice(2);   // +81 90… → 090…
+  return d;
+}
+function ctFmt(d){
+  if(/^\d{11}$/.test(d)) return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7);
+  if(/^\d{10}$/.test(d)) return /^0[36]/.test(d) ? d.slice(0,2)+'-'+d.slice(2,6)+'-'+d.slice(6) : d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);
+  return d;
+}
+function ctIsMobile(d){ return /^0[789]0/.test(d); }
+
+/* ---------- vCard（.vcf）を読む ---------- */
+function ctQpDecode(v){
+  const bytes = [];
+  const s = String(v).replace(/=\r?\n/g, '');
+  for(let i = 0; i < s.length; i++){
+    if(s.charAt(i) === '=' && /^[0-9A-Fa-f]{2}$/.test(s.substr(i+1, 2))){ bytes.push(parseInt(s.substr(i+1, 2), 16)); i += 2; }
+    else bytes.push(s.charCodeAt(i) & 255);
+  }
+  try{ return new TextDecoder('utf-8').decode(new Uint8Array(bytes)); }catch(e){ return s; }
+}
+function ctParseVcf(text){
+  const t = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/=\n(?=[^\n]*)/g, function(m){ return m; });
+  // 行の折り返し（次の行が空白で始まる）をつなぐ。QP の「=」改行は ctQpDecode 側で処理
+  const lines = [];
+  t.split('\n').forEach(function(ln){
+    if(/^[ \t]/.test(ln) && lines.length) lines[lines.length-1] += ln.replace(/^[ \t]/, '');
+    else if(lines.length && /ENCODING=QUOTED-PRINTABLE/i.test(lines[lines.length-1]) && /=$/.test(lines[lines.length-1])) lines[lines.length-1] += '\n' + ln;
+    else lines.push(ln);
+  });
+  const out = []; let cur = null;
+  lines.forEach(function(ln){
+    const u = ln.toUpperCase();
+    if(u.indexOf('BEGIN:VCARD') === 0){ cur = {name:'', tel:[]}; return; }
+    if(u.indexOf('END:VCARD') === 0){ if(cur) out.push(cur); cur = null; return; }
+    if(!cur) return;
+    const i = ln.indexOf(':'); if(i < 0) return;
+    const head = ln.slice(0, i), val = ln.slice(i+1);
+    const prop = head.split(';')[0].toUpperCase();
+    const qp = /ENCODING=QUOTED-PRINTABLE/i.test(head);
+    const v = qp ? ctQpDecode(val) : val;
+    if(prop === 'FN'){ cur.name = v.trim(); }
+    else if(prop === 'N' && !cur.name){ const p = v.split(';'); cur.name = ((p[0]||'') + (p[1]||'')).trim(); }
+    else if(prop === 'TEL' || /^ITEM\d+\.TEL$/.test(prop)){ cur.tel.push(v.trim()); }
+  });
+  return out;
+}
+
+/* ---------- 名簿との照合 ---------- */
+// contacts: [{name, tel:[…]}] → entries: 名簿の人ごとに番号をまとめる
+function ctMatch(contacts){
+  const idx = {};
+  roster.forEach(function(m){
+    const a = ctNameKey((m.sei||'') + (m.mei||'')), b = ctNameKey((m.mei||'') + (m.sei||''));
+    if(a) (idx[a] = idx[a] || []).push(m);
+    if(b && b !== a) (idx[b] = idx[b] || []).push(m);
+  });
+  const byMember = {}; const order = []; let unmatched = 0;
+  contacts.forEach(function(c){
+    const key = ctNameKey(c.name);
+    const hit = key ? (idx[key] || []) : [];
+    const ms = hit.filter(function(m, i){ return hit.indexOf(m) === i; });
+    const nums = (c.tel || []).map(ctDigits).filter(function(d){ return d.length >= 9; });
+    if(!ms.length || !nums.length){ if(!ms.length) unmatched++; return; }
+    ms.forEach(function(m){
+      const k = m.id != null ? 'id'+m.id : 'n'+(m.sei||'')+(m.mei||'');
+      if(!byMember[k]){ byMember[k] = {m:m, phone:[], amb:false}; order.push(k); }
+      nums.forEach(function(d){ if(byMember[k].phone.indexOf(d) < 0) byMember[k].phone.push(d); });
+      if(ms.length > 1) byMember[k].amb = true;
+    });
+  });
+  const entries = order.map(function(k){ return byMember[k]; });
+  entries.forEach(function(e){
+    const have = [e.m.tel, e.m.tel2].map(ctDigits).filter(function(d){ return d; });
+    e.have = have;
+    e.news = e.phone.filter(function(d){ return have.indexOf(d) < 0; });
+    // 候補の並び：名簿の番号 → スマホの新しい番号（携帯を先に）
+    e.news.sort(function(a, b){ return (ctIsMobile(b)?1:0) - (ctIsMobile(a)?1:0); });
+    e.cands = have.concat(e.news);
+    e.sel = e.cands.slice(0, 2);
+  });
+  return {entries:entries, unmatched:unmatched, total:contacts.length};
+}
+
+/* ---------- 画面 ---------- */
+function ctSay(t){ const el = document.getElementById('ct-msg'); if(el) el.textContent = t; }
+function ctRender(res){
+  const box = document.getElementById('ct-result'); if(!box) return;
+  const todo = res.entries.filter(function(e){ return e.news.length; });
+  const same = res.entries.length - todo.length;
+  ct.entries = todo;
+  let h = '<div style="font-size:13px;margin:6px 0">連絡先 ' + res.total + '件を読み込み → 名簿と名前が一致 <b>' + res.entries.length + '人</b>（うち、番号を確認したい人 <b>' + todo.length + '人</b>／すでに同じ番号 ' + same + '人）／一致なし ' + res.unmatched + '件</div>';
+  if(!todo.length){ box.innerHTML = h + '<div style="font-size:13px;color:#555">登録・変更が必要な人はいません。</div>'; return; }
+  h += '<div style="font-size:12px;color:#666;margin-bottom:6px">チェックした番号が名簿に入ります（最大2つ。1つ目が「電話」、2つ目が「予備」）。入れたくない人は、チェックを全部外してください。</div>';
+  todo.forEach(function(e, i){
+    const m = e.m;
+    h += '<div class="ct-row" data-ct="' + i + '"><div class="ct-name"><b>' + cmEsc((m.sei||'')+(m.mei||'')) + '</b> <span style="font-size:11px;color:#777">'
+      + cmEsc([cmHan(m) ? cmHan(m)+'班' : '', (m.city||'')+(m.addr||'')].filter(Boolean).join('　')) + '</span></div>';
+    if(e.amb) h += '<div style="font-size:11px;color:#a23">同じ名前の人が名簿に複数います。この人で間違いないときだけチェックしてください。</div>';
+    e.cands.forEach(function(d) {
+      const isHave = e.have.indexOf(d) >= 0;
+      h += '<label class="ct-num"><input type="checkbox" data-ct-i="' + i + '" data-d="' + d + '"' + (e.sel.indexOf(d) >= 0 && !e.amb ? ' checked' : '') + '> '
+        + cmEsc(ctFmt(d)) + ' <span class="ct-src ' + (isHave ? 'have' : 'new') + '">' + (isHave ? '名簿にある番号' : 'スマホの番号') + '</span></label>';
+    });
+    h += '</div>';
+  });
+  h += '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-p" id="ct-apply">チェックした番号を名簿に登録する</button></div>';
+  box.innerHTML = h;
+}
+function ctHandle(contacts){
+  if(!isSocho()){ ctSay('この機能は支隊長のみ使えます'); return; }
+  if(!contacts.length){ ctSay('連絡先が読み込めませんでした'); return; }
+  ctRender(ctMatch(contacts));
+  ctSay('');
+}
+async function ctPick(){
+  if(!('contacts' in navigator) || !('ContactsManager' in window)){
+    ctSay('この端末・ブラウザでは連絡先を直接選べません。下の「連絡先ファイル（.vcf）を選ぶ」を使ってください');
+    return;
+  }
+  try{
+    const props = ['name', 'tel'];
+    const list = await navigator.contacts.select(props, {multiple:true});
+    ctHandle(list.map(function(c){ return {name:(c.name || [])[0] || '', tel:c.tel || []}; }));
+  }catch(e){ ctSay('連絡先を選べませんでした（' + (e && e.message ? e.message : e) + '）'); }
+}
+function ctApply(){
+  if(!isSocho()) return;
+  let n = 0;
+  ct.entries.forEach(function(e, i){
+    const checks = document.querySelectorAll('input[data-ct-i="' + i + '"]:checked');
+    const sel = []; checks.forEach(function(c){ sel.push(c.dataset.d); });
+    if(!sel.length) return;
+    // 名簿にあった番号の並びを保ち、そのあとにスマホの番号
+    const ordered = e.cands.filter(function(d){ return sel.indexOf(d) >= 0; }).slice(0, 2);
+    const nt = ordered[0] ? ctFmt(ordered[0]) : '', nt2 = ordered[1] ? ctFmt(ordered[1]) : '';
+    if((e.m.tel || '') !== nt || (e.m.tel2 || '') !== nt2){ e.m.tel = nt; e.m.tel2 = nt2; n++; }
+  });
+  if(n){ saveRoster(); }
+  ctSay(n + '人の電話番号を名簿に登録しました');
+  const box = document.getElementById('ct-result'); if(box) box.innerHTML = '';
+  ct.entries = [];
+  if(typeof cmRefilter === 'function'){ try{ cmRefilter(); }catch(e){} }
+}
+document.addEventListener('click', function(e){
+  const t = e.target; if(!t || !t.closest) return;
+  if(t.closest('#ct-pick')){ ctPick(); return; }
+  if(t.closest('#ct-apply')){ ctApply(); return; }
+});
+document.addEventListener('change', function(e){
+  const t = e.target; if(!t) return;
+  if(t.id === 'ct-file' && t.files && t.files[0]){
+    const f = t.files[0]; const rd = new FileReader();
+    rd.onload = function(){ ctHandle(ctParseVcf(rd.result)); t.value = ''; };
+    rd.onerror = function(){ ctSay('ファイルを読み込めませんでした'); };
+    rd.readAsText(f);
+    return;
+  }
+  if(t.matches && t.matches('input[data-ct-i]')){
+    const i = t.dataset.ctI;
+    const on = document.querySelectorAll('input[data-ct-i="' + i + '"]:checked');
+    if(on.length > 2){ t.checked = false; ctSay('1人につき、番号は2つまで選べます（電話＋予備）'); }
+    else ctSay('');
+  }
+});
+function ctInitPanel(){
+  const p = document.getElementById('ct-panel');
+  if(p) p.style.display = isSocho() ? '' : 'none';
 }
 
 </script>
