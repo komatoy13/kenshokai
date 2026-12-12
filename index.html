@@ -757,14 +757,17 @@ input:focus,select:focus{outline:none;border-color:#1a6bbf;}
   </div>
   <details class="vr-guide" id="ct-panel" style="display:none">
     <summary>スマホの連絡先から、名簿に電話番号を取り込む（支隊長）</summary>
-    <div style="font-size:12px;line-height:1.6;margin-top:6px">
+    <div style="font-size:12px;line-height:1.7;margin-top:6px">
       スマホの連絡先の名前が、名簿の「姓＋名」と同じ人を探して、電話番号を名簿に登録します。連絡先の中身は、この端末の中で照合するだけで、どこにも送りません。1人の番号が3つ以上あるときは、2つまで選びます。<br>
-      <b>Android（Chrome）</b>：下の「連絡先を選ぶ」→ 連絡先の画面で「すべて選択」→ 確定。<br>
-      <b>ファイルで取り込む</b>：連絡先アプリの「書き出し（エクスポート）」で .vcf を作り、下で選びます。
+      <b>件数が多いとき（おすすめ）：連絡先ファイルで取り込む</b><br>
+      ① 「連絡先」アプリ（Google連絡先）を開く → 下の「整理」（または「修正と管理」）→「エクスポート」<br>
+      ② 「すべての連絡先」を選び、形式は「vCard（.vcf）」→「エクスポート」→「ダウンロード」などに保存<br>
+      ③ 下の「連絡先ファイル（.vcf）を選ぶ」を押し、保存したファイルを選ぶ<br>
+      <span style="color:#666">※ 数百件でもファイルなら一度で読み込めます。「連絡先を選ぶ」のボタンは、1件ずつ選ぶ方式なので、少人数向けです。</span>
     </div>
     <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-      <button class="btn btn-s" id="ct-pick">連絡先を選ぶ（Android）</button>
-      <label class="btn" style="cursor:pointer">連絡先ファイル（.vcf）を選ぶ<input type="file" id="ct-file" accept=".vcf,text/vcard,text/x-vcard" style="display:none"></label>
+      <label class="btn btn-s" style="cursor:pointer">連絡先ファイル（.vcf）を選ぶ<input type="file" id="ct-file" style="display:none"></label>
+      <button class="btn" id="ct-pick">連絡先を1件ずつ選ぶ（少人数向け）</button>
     </div>
     <div id="ct-msg" style="font-size:12px;color:#a23;margin-top:6px"></div>
     <div id="ct-result"></div>
@@ -6978,7 +6981,7 @@ function ctRender(res){
 }
 function ctHandle(contacts){
   if(!isSocho()){ ctSay('この機能は支隊長のみ使えます'); return; }
-  if(!contacts.length){ ctSay('連絡先が読み込めませんでした'); return; }
+  if(!contacts.length){ ctSay('連絡先として読み込めませんでした。連絡先アプリで書き出した「.vcf」ファイルを選んでください'); return; }
   ctRender(ctMatch(contacts));
   ctSay('');
 }
