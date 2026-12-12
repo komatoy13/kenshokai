@@ -227,6 +227,14 @@ input:focus,select:focus{outline:none;border-color:#1a6bbf;}
 .vr-num-icon span{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#1a6bbf;color:#fff;font-size:12px;font-weight:bold;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);}
 .vr-num-icon.custom span{background:#8a5a00;}
 .vr-num-icon.se.start span{background:#1a8f5a;}.vr-num-icon.se.goal span{background:#a23;}
+.vr-guide{margin:8px 14px;padding:8px 12px;border:1px solid #bcd3ee;border-radius:8px;background:#f2f7fd;font-size:13px;}
+.vr-guide summary{font-weight:bold;color:#1a6bbf;cursor:pointer;}
+.vr-guide ol{margin:8px 0 2px 18px;padding:0;line-height:1.6;}
+.vr-step{display:flex;align-items:center;gap:8px;margin:14px 0 4px;padding:8px 14px;background:#eef1f5;font-weight:bold;font-size:14px;}
+.vr-sn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1a6bbf;color:#fff;font-size:12px;}
+.vr-help{margin:0 14px;padding:8px 10px;background:#fff8e1;border-radius:6px;font-size:13px;color:#4a3b00;min-height:20px;}
+.vr-selbar{margin:6px 14px 0;padding:8px 10px;background:#e8f4ec;border-radius:6px;font-size:13px;color:#146c43;font-weight:bold;}
+.cm-telEdit{margin:8px 0;padding:10px;background:#fff8e1;border-radius:8px;}
 
 </style>
 </head>
@@ -623,48 +631,67 @@ input:focus,select:focus{outline:none;border-color:#1a6bbf;}
 
 <!-- ========== 訪問ルート（地図） ========== -->
 <div class="page" id="pg10">
-  <div class="sec-hd">🗺 訪問ルート（地図で選んで、近い順に回る） <span id="vr-count"></span></div>
-  <div class="row" style="flex-wrap:wrap;gap:6px;padding:8px 14px">
-    <select id="vr-han"></select><select id="vr-kumi"></select>
-    <label style="font-size:12px"><input type="checkbox" id="vr-incl-mi"> 未入信も含める</label>
-    <select id="vr-color"><option value="han">班ごとの色</option><option value="contact">連絡状況の色</option></select>
-  </div>
-  <div class="row" style="flex-wrap:wrap;gap:6px;padding:0 14px 6px">
-    <button class="btn btn-s" id="vr-geo-btn" onclick="vrGeocodeAll()">住所を地図の位置に変換（支隊長）</button>
+  <div class="sec-hd">🗺 訪問ルート <span id="vr-count"></span></div>
+  <details class="vr-guide" id="vr-guide" open>
+    <summary>使い方（4つの手順）</summary>
+    <ol>
+      <li><b>準備</b>：最初の1回だけ、支隊長が「住所を地図の位置に変換」を押します。これで全員のピンが地図に出ます。</li>
+      <li><b>回る人を選ぶ</b>：地図のピンをタップして「回る」。まとめて選ぶときは「円で囲む」「多角形で囲む」「通り道で選ぶ」。</li>
+      <li><b>出発と帰りの場所</b>：現在地か自宅などを選びます。</li>
+      <li><b>近い順に並べる</b>：ボタンを押すと順番が決まります。各行の「ナビ」か、まとめナビで出発。着いたら「会えた／留守」を押して記録します。</li>
+    </ol>
+  </details>
+
+  <div class="vr-step"><span class="vr-sn">1</span>準備：住所を地図の位置に変換（支隊長・最初の1回）</div>
+  <div class="row" style="flex-wrap:wrap;gap:6px;padding:4px 14px">
+    <button class="btn btn-s" id="vr-geo-btn" onclick="vrGeocodeAll()">住所を地図の位置に変換</button>
     <button class="btn" id="vr-geo-cancel" onclick="vr.geoCancel=true">中止</button>
     <button class="btn" onclick="vrGeoRetry()" id="vr-geo-retry">取れなかった人を再試行</button>
-    <button class="btn" onclick="vrFitAll()">全体を表示</button>
   </div>
   <div id="vr-geo-msg" style="padding:0 14px;font-size:12px;color:#146c43"></div>
   <div id="vr-summary" style="padding:2px 14px 6px;font-size:12px;color:#555"></div>
-  <div id="vr-tools" class="row" style="flex-wrap:wrap;gap:6px;padding:0 14px 6px">
-    <button class="btn btn-p" data-vr-mode="pin">ピンで選ぶ</button>
-    <button class="btn" data-vr-mode="circle">円で囲む</button>
-    <button class="btn" data-vr-mode="poly">多角形で囲む</button>
-    <button class="btn" data-vr-mode="route">通り道で選ぶ</button>
-    <button class="btn" data-vr-mode="add">場所を追加</button>
+
+  <div class="vr-step"><span class="vr-sn">2</span>回る人を選ぶ</div>
+  <div class="row" style="flex-wrap:wrap;gap:6px;padding:4px 14px">
+    <select id="vr-han"></select><select id="vr-kumi"></select>
+    <label style="font-size:12px"><input type="checkbox" id="vr-incl-mi"> 未入信も含める</label>
+    <select id="vr-color"><option value="han">班ごとの色</option><option value="contact">連絡状況の色</option></select>
+    <button class="btn" onclick="vrFitAll()">全体を表示</button>
   </div>
-  <div id="vr-tool-help" style="padding:0 14px;font-size:12px;color:#444"></div>
+  <div style="padding:0 14px 4px;font-size:12px;color:#666">選び方（どれか1つを押して、地図を操作します）</div>
+  <div id="vr-tools" class="row" style="flex-wrap:wrap;gap:6px;padding:0 14px 6px">
+    <button class="btn btn-p" data-vr-mode="pin">① ピンをタップ</button>
+    <button class="btn" data-vr-mode="circle">② 円で囲む</button>
+    <button class="btn" data-vr-mode="poly">③ 多角形で囲む</button>
+    <button class="btn" data-vr-mode="route">④ 通り道で選ぶ</button>
+    <button class="btn" data-vr-mode="add">⑤ 寄る場所を追加</button>
+  </div>
+  <div id="vr-tool-help" class="vr-help"></div>
   <div id="vr-tool-actions" style="padding:4px 14px 6px;font-size:12px"></div>
   <div id="vr-map"></div>
   <div id="vr-legend" class="vr-legend"></div>
-  <div class="sec-hd">出発地・帰着地</div>
+  <div id="vr-selbar" class="vr-selbar"></div>
+
+  <div class="vr-step"><span class="vr-sn">3</span>出発と帰りの場所</div>
   <div style="padding:6px 14px;font-size:12px">
-    出発：<select id="vr-start-mode"><option value="gps">現在地（スマホのGPS）</option><option value="home">自宅など（保存した場所）</option><option value="pin">地図で指定</option><option value="none">決めない</option></select>
+    出発：<select id="vr-start-mode"><option value="gps">いまいる場所（現在地）</option><option value="home">自宅など（保存した場所）</option><option value="pin">地図で指定</option><option value="none">決めない</option></select>
     <span id="vr-start-st" style="color:#666"></span><br>
-    帰着：<select id="vr-end-mode" style="margin-top:6px"><option value="same">出発地に戻る</option><option value="last">最後の訪問先で終わる</option><option value="home">自宅など（保存した場所）</option><option value="pin">地図で指定</option></select>
+    帰り：<select id="vr-end-mode" style="margin-top:6px"><option value="same">出発した場所に戻る</option><option value="last">最後の訪問先で終わる</option><option value="home">自宅など（保存した場所）</option><option value="pin">地図で指定</option></select>
     <span id="vr-end-st" style="color:#666"></span>
-    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-      <button class="btn" onclick="vrHomeFromGps()">現在地を自宅にする</button>
-      <button class="btn" onclick="vrPickOnMap('home')">地図で自宅を指定</button>
-      <button class="btn" onclick="vrPickOnMap('start')">出発地を地図で指定</button>
-      <button class="btn" onclick="vrPickOnMap('end')">帰着地を地図で指定</button>
-    </div>
+    <details style="margin-top:8px"><summary style="font-size:12px;color:#1a6bbf">自宅などの場所を設定する（最初の1回）</summary>
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn" onclick="vrHomeFromGps()">いまの場所を自宅にする</button>
+        <button class="btn" onclick="vrPickOnMap('home')">地図で自宅を指定</button>
+        <button class="btn" onclick="vrPickOnMap('start')">出発地だけ地図で指定</button>
+        <button class="btn" onclick="vrPickOnMap('end')">帰りの場所だけ地図で指定</button>
+      </div>
+    </details>
   </div>
-  <div class="sec-hd">回る場所（上から順）</div>
+
+  <div class="vr-step"><span class="vr-sn">4</span>近い順に並べて、回る</div>
   <div style="padding:6px 14px;display:flex;gap:6px;flex-wrap:wrap">
     <button class="btn btn-p" onclick="vrOptimize()">近い順に並べる</button>
-    <button class="btn" onclick="vrClearPlan()">全部外す</button>
+    <button class="btn" onclick="vrClearPlan()">選んだ人を全部外す</button>
   </div>
   <div id="vr-opt-msg" style="padding:0 14px;font-size:12px;color:#146c43"></div>
   <div id="vr-route-info" style="padding:2px 14px;font-size:12px;color:#444"></div>
@@ -5777,7 +5804,8 @@ function cmRenderCard(body){
   h += '<div class="cm-sub">'+cmEsc(sub.join('　'))+'</div>';
   const addr = (m.pref||'')+(m.city||'')+(m.addr||'');
   if(addr) h += '<div class="cm-addr">'+cmEsc(addr)+'</div>';
-  h += '<div class="cm-tel">'+cmTelLinks(m)+'</div>';
+  if(cmState.editKey === key) h += cmTelEditHtml(key, m);
+  else h += '<div class="cm-tel">'+cmTelLinks(m)+'</div>'+(isSocho() ? '<button class="btn" style="font-size:12px;padding:3px 10px;margin-top:6px" data-cm-teledit="'+cmEsc(key)+'">✎ 電話番号を直す</button>' : '');
   h += cmHistHtml(m);
   if(m.comment) h += '<div class="cm-hist" style="background:#fffbea">名簿のメモ：'+cmEsc(m.comment.length>80 ? m.comment.slice(0,80)+'…' : m.comment)+'</div>';
   h += '<textarea id="cm-memo" class="cm-memo" placeholder="メモ（なくても大丈夫です）"></textarea>';
@@ -5786,6 +5814,30 @@ function cmRenderCard(body){
   h += '<div class="cm-nav"><button class="btn" data-cm-nav="prev">← 前の人</button><button class="btn" data-cm-nav="skip">あとで（飛ばす）→</button></div>';
   h += '</div>';
   body.innerHTML = h;
+}
+/* 電話番号を直す（支隊長のみ。名簿本体の tel / tel2 を書き換える） */
+function cmTelEditHtml(key, m){
+  return '<div class="cm-telEdit"><div style="font-size:12px;color:#666;margin-bottom:4px">電話番号を直します（ハイフンはあってもなくても構いません）</div>'
+    + '<label style="font-size:12px">電話 <input type="tel" id="cm-e-tel" value="'+cmEsc(m.tel||'')+'" inputmode="tel" style="width:11em;padding:6px"></label> '
+    + '<label style="font-size:12px">予備 <input type="tel" id="cm-e-tel2" value="'+cmEsc(m.tel2||'')+'" inputmode="tel" style="width:11em;padding:6px"></label>'
+    + '<div style="margin-top:6px;display:flex;gap:6px"><button class="btn btn-s" data-cm-telsave="'+cmEsc(key)+'">保存</button><button class="btn" data-cm-teledit="">やめる</button></div></div>';
+}
+function cmNormTel(v){
+  let t = String(v||'').trim();
+  try{ t = t.normalize('NFKC'); }catch(e){}
+  return t.replace(/[‐‑–—−ー\s]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
+}
+function cmSaveTel(key){
+  const m = cmState.map[key]; if(!m || !isSocho()) return;
+  const a = cmNormTel((document.getElementById('cm-e-tel')||{}).value);
+  const b = cmNormTel((document.getElementById('cm-e-tel2')||{}).value);
+  const bad = [a,b].filter(function(x){ return x && x.replace(/\D/g,'').length < 9; });
+  if(bad.length){ const mm = document.getElementById('call-msg'); if(mm) mm.textContent = '電話番号の桁数が足りないようです（'+bad[0]+'）。確認してください'; return; }
+  m.tel = a; m.tel2 = b;
+  saveRoster();
+  cmState.editKey = null;
+  const mm = document.getElementById('call-msg'); if(mm) mm.textContent = cmEsc((m.sei||'')+(m.mei||''))+'さんの電話番号を直しました';
+  cmRender();
 }
 function cmRenderList(body){
   const n = cmState.ids.length;
@@ -5798,8 +5850,10 @@ function cmRenderList(body){
       +'<span style="font-size:11px;color:#888">'+cmEsc(cmHan(m)?cmHan(m)+'班':'')+(m.kumi?' '+cmEsc(m.kumi):'')+'</span>'
       +(l ? '<span class="cm-badge r-'+l.r+'">'+cmShortDate(l.d)+' '+cmEsc(cmResultLabel(l.r))+'</span>' : '<span class="cm-badge">未連絡</span>')+'</div>';
     if(l && l.memo) h += '<div style="font-size:12px;color:#666;margin-top:2px">「'+cmEsc(l.memo)+'」</div>';
-    h += '<div class="cm-l2">'+cmTelLinks(m).replace(/class="t2" /g,'')
-      + CALL_RESULTS.map(function(r){ return '<button data-cm-rowres="'+r.id+'" data-key="'+cmEsc(key)+'">'+r.label+'</button>'; }).join('')+'</div></div>';
+    if(cmState.editKey === key) h += cmTelEditHtml(key, m);
+    else h += '<div class="cm-l2">'+cmTelLinks(m).replace(/class="t2" /g,'')
+      + CALL_RESULTS.map(function(r){ return '<button data-cm-rowres="'+r.id+'" data-key="'+cmEsc(key)+'">'+r.label+'</button>'; }).join('')+(isSocho() ? '<button data-cm-teledit="'+cmEsc(key)+'">✎番号</button>' : '')+'</div>';
+    h += '</div>';
   });
   if(n > LIMIT) h += '<div style="padding:10px 14px;font-size:12px;color:#888">先頭の '+LIMIT+'人を表示しています（残り '+(n-LIMIT)+'人は、絞り込みを変えると出ます）</div>';
   body.innerHTML = h;
@@ -5825,6 +5879,8 @@ document.addEventListener('click', function(e){
     cmRender();
     return;
   }
+  if((el = t.closest('[data-cm-teledit]'))){ cmState.editKey = el.dataset.cmTeledit || null; cmRender(); return; }
+  if((el = t.closest('[data-cm-telsave]'))){ cmSaveTel(el.dataset.cmTelsave); return; }
   if((el = t.closest('[data-cm-chip]'))){
     const ta = document.getElementById('cm-memo'); if(!ta) return;
     const c = el.dataset.cmChip;
@@ -6322,6 +6378,8 @@ function vrRenderSummary(){
   if(none) t += '／まだ変換していない ' + none + '人';
   if(ng) t += '／位置が取れなかった ' + ng + '人';
   el.textContent = t;
+  const sb = document.getElementById('vr-selbar');
+  if(sb) sb.textContent = vr.plan.stops.length ? '✔ いま ' + vr.plan.stops.length + 'か所を選んでいます（下の手順3・4へ進めます）' : 'まだ誰も選んでいません。上の①〜⑤のどれかで選んでください';
   const cnt = document.getElementById('vr-count');
   if(cnt) cnt.textContent = vr.plan.stops.length ? '（' + vr.plan.stops.length + 'か所）' : '';
 }
@@ -6398,13 +6456,13 @@ function vrToolHelp(){
   } else if(vr.pickFor){
     t = (vr.pickFor === 'home' ? '自宅などの場所' : vr.pickFor === 'start' ? '出発地' : '帰着地') + 'を、地図をタップして指定してください。';
     a = '<button class="btn" data-vr-act="cancelpick">やめる</button>';
-  } else if(m === 'pin') t = 'ピンをタップすると、名前が出ます。「回る」で選び、「外す」で戻します。';
+  } else if(m === 'pin') t = '地図の色のついた点（ピン）をタップすると、名前と住所が出ます。「回る」を押すと選ばれ、番号つきの青い丸に変わります。もう一度開いて「外す」で戻せます。';
   else if(m === 'circle'){
-    t = vr.tmp.length ? '円を描きました。半径を変えて、「この円の中を追加」を押してください。' : '円の中心になる場所をタップしてください（そのあと半径を入力）。';
+    t = vr.tmp.length ? '円を描きました。半径を変えて「この円の中を追加」を押すと、円の中の人が全員選ばれます。' : '円の中心にしたい場所を、地図でタップしてください。';
     if(vr.tmp.length) a = '半径 <input type="number" id="vr-radius" min="0.2" step="0.5" value="'+vr.radiusKm+'" style="width:64px"> km '
       + '<button class="btn btn-s" data-vr-act="circleadd">この円の中を追加</button> <button class="btn" data-vr-act="reset">やり直す</button>';
   } else if(m === 'poly'){
-    t = '囲みたい範囲の角を、順にタップしてください（3か所以上）。' + (vr.tmp.length ? ' いま '+vr.tmp.length+'か所。' : '');
+    t = '囲みたい範囲の角を、地図で順にタップしてください（3か所以上）。囲み終わったら「この範囲を追加」を押します。' + (vr.tmp.length ? ' いま '+vr.tmp.length+'か所。' : '');
     a = '<button class="btn btn-s" data-vr-act="polyadd">この範囲を追加</button> <button class="btn" data-vr-act="polyundo">1つ戻す</button> <button class="btn" data-vr-act="reset">やり直す</button>';
   } else if(m === 'route'){
     const c = vr.corr;
