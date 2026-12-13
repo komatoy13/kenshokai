@@ -250,6 +250,12 @@ input:focus,select:focus{outline:none;border-color:#1a6bbf;}
 .vr-me-dot b{position:absolute;left:12px;top:-10px;white-space:nowrap;font-size:11px;color:#1a73e8;background:rgba(255,255,255,.9);padding:1px 4px;border-radius:3px;}
 .vr-num-icon span.vr-home{width:34px;height:34px;border-radius:8px;background:#7b5ea7;font-size:11px;}
 .vr-num-icon.se span{width:30px;height:30px;font-size:12px;}
+.ct-sec{margin:12px 0 4px;padding:6px 10px;background:#eef1f5;font-weight:bold;font-size:13px;border-radius:6px;}
+.ct-tier{font-size:11px;padding:1px 7px;border-radius:8px;background:#e8f4ec;color:#146c43;font-weight:bold;}
+.ct-tier.t-near,.ct-tier.t-sei,.ct-tier.t-other{background:#fff0d6;color:#8a5a00;}
+.ct-tier.t-contains{background:#e3effd;color:#1a5fb0;}
+.ct-src.bad{background:#fde8e6;color:#b3261e;}
+.cm-shokai{font-size:13px;color:#7b5ea7;margin:2px 0 4px;}
 
 </style>
 </head>
@@ -5718,12 +5724,24 @@ function cmFillSelects(){
   ks.innerHTML = k;
   if(curK && kumiSet[curK]) ks.value = curK;
 }
+// 「状態」の選択肢に、記録した結果・メモの言葉で絞る項目を足す
+function cmFillStatus(){
+  const sel = document.getElementById('cm-status'); if(!sel || sel.dataset.filled) return;
+  sel.dataset.filled = '1';
+  const res = CALL_RESULTS.concat(typeof VR_VISIT_RESULTS !== 'undefined' ? VR_VISIT_RESULTS.map(function(r){ return {id:r.id, label:'訪問：'+r.label}; }) : []);
+  let h = '<optgroup label="最後の記録の結果で絞る">' + res.map(function(r){ return '<option value="r:'+r.id+'">最後の結果が「'+cmEsc(r.label)+'」</option>'; }).join('') + '</optgroup>';
+  h += '<optgroup label="メモで絞る"><option value="memo">メモを書いた人</option>' + CALL_MEMO_CHIPS.map(function(c){ return '<option value="m:'+cmEsc(c)+'">メモに「'+cmEsc(c)+'」</option>'; }).join('') + '</optgroup>';
+  sel.insertAdjacentHTML('beforeend', h);
+}
 function cmStatusMatch(m, st){
   const l = cmLast(m);
   if(st === 'unc') return !l;
   if(st === 'again') return !!l && (l.r === 'absent' || l.r === 'callback');
   if(st === 'visit') return !!l && l.r === 'visit';
   if(st === 'today') return !!l && l.d === todayLocal();
+  if(st.indexOf('r:') === 0) return !!l && l.r === st.slice(2);            // 最後の記録の結果で絞る
+  if(st === 'memo') return cmEntries(m).some(function(e){ return !!e.memo; });
+  if(st.indexOf('m:') === 0){ const w = st.slice(2); return cmEntries(m).some(function(e){ return (e.memo||'').indexOf(w) >= 0; }); }   // メモの言葉で絞る
   return true;
 }
 function cmBuildList(){
@@ -5741,7 +5759,7 @@ function cmBuildList(){
     if(!cmStatusMatch(m, st)) return;
     if(q){
       const memo = cmEntries(m).map(function(e){ return e.memo||''; }).join(' ');
-      const hay = ((m.sei||'')+(m.mei||'')+(m.seiK||'')+(m.meiK||'')+(m.pref||'')+(m.city||'')+(m.addr||'')+(m.comment||'')+memo).toLowerCase();
+      const hay = ((m.sei||'')+(m.mei||'')+(m.shokai||'')+(m.seiK||'')+(m.meiK||'')+(m.pref||'')+(m.city||'')+(m.addr||'')+(m.comment||'')+memo).toLowerCase();
       if(hay.indexOf(q) < 0) return;
     }
     if(!(m.tel || m.tel2)){ noTel++; return; }
@@ -5762,7 +5780,7 @@ function cmBuildList(){
 }
 
 function cmInit(){
-  cmFillSelects();
+  cmFillSelects(); cmFillStatus();
   if(!cmState.ready){ cmState.ready = true; cmBuildList(); }
   cmRender();
 }
@@ -5850,6 +5868,7 @@ function cmRenderCard(body){
   if(m.kumi) sub.push(m.kumi);
   if(m.minyushin) sub.push('未入信');
   h += '<div class="cm-sub">'+cmEsc(sub.join('　'))+'</div>';
+  if(m.shokai) h += '<div class="cm-shokai">紹介者：<b>'+cmEsc(m.shokai)+'</b></div>';
   const addr = (m.pref||'')+(m.city||'')+(m.addr||'');
   if(addr) h += '<div class="cm-addr">'+cmEsc(addr)+'</div>';
   if(cmState.editKey === key) h += cmTelEditHtml(key, m);
@@ -5897,6 +5916,7 @@ function cmRenderList(body){
     h += '<div class="cm-li"><div class="cm-l1"><span class="cm-n">'+cmEsc((m.sei||'')+(m.mei||''))+'</span>'
       +'<span style="font-size:11px;color:#888">'+cmEsc(cmHan(m)?cmHan(m)+'班':'')+(m.kumi?' '+cmEsc(m.kumi):'')+'</span>'
       +(l ? '<span class="cm-badge r-'+l.r+'">'+cmShortDate(l.d)+' '+cmEsc(cmResultLabel(l.r))+'</span>' : '<span class="cm-badge">未連絡</span>')+'</div>';
+    if(m.shokai) h += '<div class="cm-shokai">紹介者：<b>'+cmEsc(m.shokai)+'</b></div>';
     if(l && l.memo) h += '<div style="font-size:12px;color:#666;margin-top:2px">「'+cmEsc(l.memo)+'」</div>';
     if(cmState.editKey === key) h += cmTelEditHtml(key, m);
     else h += '<div class="cm-l2">'+cmTelLinks(m).replace(/class="t2" /g,'')
@@ -6859,14 +6879,39 @@ async function vrSearchAndAdd(){
 
 const ct = {entries:[]};
 
+// 旧字体・異体字をそろえる（髙→高、﨑→崎、邊→辺 など）
+const CT_VARIANT = {'髙':'高','﨑':'崎','嵜':'崎','邊':'辺','邉':'辺','齋':'斎','齊':'斎','斉':'斎','澤':'沢','嶋':'島','嶌':'島','濱':'浜','濵':'浜','廣':'広','國':'国','德':'徳','櫻':'桜','條':'条','關':'関','內':'内','淺':'浅','瀧':'滝','彌':'弥','眞':'真','惠':'恵','榮':'栄','瀨':'瀬','冨':'富','增':'増','實':'実','稻':'稲','藏':'蔵','圓':'円','寬':'寛','賴':'頼','讓':'譲','讚':'讃','總':'総','產':'産','藝':'芸','神':'神','福':'福','渚':'渚','ヶ':'ケ','ヵ':'ケ','之':'之'};
+function ctFold(t){ return String(t).split('').map(function(c){ return CT_VARIANT[c] || c; }).join(''); }
 function ctNameKey(s){
   let t = String(s || '');
   try{ t = t.normalize('NFKC'); }catch(e){}
   t = t.replace(/[（(][^）)]*[）)]/g, '')                       // （班長）などを外す
        .replace(/(さん|様|先生|くん|君|ちゃん|班長|副長|隊長)$/, '')
        .replace(/[\s　・･\.\-_]/g, '');
+  return ctFold(t);
+}
+// ふりがな比べ用：ひらがな→カタカナ、記号と空白を外す
+function ctKana(s){
+  let t = String(s || '');
+  try{ t = t.normalize('NFKC'); }catch(e){}
+  t = t.replace(/[\s　・･\.\-_]/g, '').replace(/[ぁ-ゖ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 96); });
   return t;
 }
+function ctIsKanaOnly(s){ return /^[ァ-ヺー]+$/.test(ctKana(s)) && ctKana(s).length >= 2; }
+// 1文字だけ違う（置き換え・抜け・余分）か
+function ctEd1(a, b){
+  if(a === b) return false;
+  const la = a.length, lb = b.length;
+  if(Math.abs(la - lb) > 1) return false;
+  if(la === lb){ let n = 0; for(let i = 0; i < la; i++){ if(a.charAt(i) !== b.charAt(i) && ++n > 1) return false; } return n === 1; }
+  const L = la > lb ? a : b, S = la > lb ? b : a;
+  let i = 0; while(i < S.length && L.charAt(i) === S.charAt(i)) i++;
+  return L.slice(i+1) === S.slice(i);
+}
+// スマホの名前に「使われてない」などの注意書きがあるか
+// 家族・勤務先など、本人以外の番号かもしれない記載
+const CT_OTHER = /妻|奥|嫁|夫|旦那|母|父|親|息子|娘|長男|次男|長女|次女|兄|姉|弟|妹|祖父|祖母|孫|子供|会社|職場|勤務|店|事務所|実家/;
+const CT_UNUSED = /使われ(て)?(い)?な|使われません|使用されて|不通|解約|欠番|繋がらな|つながらな|廃止|番号変更|通じな/;
 function ctDigits(s){
   let d = String(s || '');
   try{ d = d.normalize('NFKC'); }catch(e){}
@@ -6903,7 +6948,7 @@ function ctParseVcf(text){
   const out = []; let cur = null;
   lines.forEach(function(ln){
     const u = ln.toUpperCase();
-    if(u.indexOf('BEGIN:VCARD') === 0){ cur = {name:'', tel:[]}; return; }
+    if(u.indexOf('BEGIN:VCARD') === 0){ cur = {name:'', tel:[], ph:['','']}; return; }
     if(u.indexOf('END:VCARD') === 0){ if(cur) out.push(cur); cur = null; return; }
     if(!cur) return;
     const i = ln.indexOf(':'); if(i < 0) return;
@@ -6913,32 +6958,73 @@ function ctParseVcf(text){
     const v = qp ? ctQpDecode(val) : val;
     if(prop === 'FN'){ cur.name = v.trim(); }
     else if(prop === 'N' && !cur.name){ const p = v.split(';'); cur.name = ((p[0]||'') + (p[1]||'')).trim(); }
+    else if(prop === 'X-PHONETIC-LAST-NAME'){ cur.ph[0] = v.trim(); }
+    else if(prop === 'X-PHONETIC-FIRST-NAME'){ cur.ph[1] = v.trim(); }
     else if(prop === 'TEL' || /^ITEM\d+\.TEL$/.test(prop)){ cur.tel.push(v.trim()); }
   });
   return out;
 }
 
 /* ---------- 名簿との照合 ---------- */
-// contacts: [{name, tel:[…]}] → entries: 名簿の人ごとに番号をまとめる
+const CT_TIER = {exact:{rank:0, label:'名前が一致', auto:true}, kana:{rank:0, label:'ふりがなで一致', auto:true}, contains:{rank:1, label:'名前＋メモ付きで一致', auto:true},
+  near:{rank:2, label:'1文字違い', auto:false}, other:{rank:2, label:'家族・勤務先などの記載あり', auto:false}, sei:{rank:3, label:'名字だけ一致', auto:false}};
+// contacts: [{name, tel:[…], ph:[姓のよみ,名のよみ]}] → entries: 名簿の人ごとに番号をまとめる
 function ctMatch(contacts){
-  const idx = {};
-  roster.forEach(function(m){
-    const a = ctNameKey((m.sei||'') + (m.mei||'')), b = ctNameKey((m.mei||'') + (m.sei||''));
-    if(a) (idx[a] = idx[a] || []).push(m);
-    if(b && b !== a) (idx[b] = idx[b] || []).push(m);
+  const members = roster.map(function(m){
+    const sei = ctNameKey(m.sei), mei = ctNameKey(m.mei);
+    return {m:m, sei:sei, full:[sei+mei, mei+sei].filter(function(x, i, a){ return x && a.indexOf(x) === i; }),
+      kana:[ctKana((m.seiK||'')+(m.meiK||'')), ctKana((m.meiK||'')+(m.seiK||''))].filter(function(x){ return x.length >= 3; }), seiK:ctKana(m.seiK||'')};
   });
-  const byMember = {}; const order = []; let unmatched = 0;
+  const fullIdx = {}, kanaIdx = {}, seiIdx = {};
+  members.forEach(function(x){
+    x.full.forEach(function(k){ (fullIdx[k] = fullIdx[k] || []).push(x); });
+    x.kana.forEach(function(k){ (kanaIdx[k] = kanaIdx[k] || []).push(x); });
+    if(x.sei.length >= 2) (seiIdx[x.sei] = seiIdx[x.sei] || []).push(x);
+  });
+  const uniq = function(a){ return a.filter(function(x, i){ return a.indexOf(x) === i; }); };
+  const byMember = {}; const order = []; let unmatched = 0, tooMany = 0;
   contacts.forEach(function(c){
-    const key = ctNameKey(c.name);
-    const hit = key ? (idx[key] || []) : [];
-    const ms = hit.filter(function(m, i){ return hit.indexOf(m) === i; });
+    const ck = ctNameKey(c.name);
     const nums = (c.tel || []).map(ctDigits).filter(function(d){ return d.length >= 9; });
-    if(!ms.length || !nums.length){ if(!ms.length) unmatched++; return; }
-    ms.forEach(function(m){
-      const k = m.id != null ? 'id'+m.id : 'n'+(m.sei||'')+(m.mei||'');
-      if(!byMember[k]){ byMember[k] = {m:m, phone:[], amb:false}; order.push(k); }
-      nums.forEach(function(d){ if(byMember[k].phone.indexOf(d) < 0) byMember[k].phone.push(d); });
-      if(ms.length > 1) byMember[k].amb = true;
+    let hits = [], tier = '';
+    if(ck){
+      if(fullIdx[ck]){ hits = uniq(fullIdx[ck]); tier = 'exact'; }
+      if(!hits.length && ctIsKanaOnly(ck) && kanaIdx[ctKana(ck)]){ hits = uniq(kanaIdx[ctKana(ck)]); tier = 'kana'; }
+      if(!hits.length && c.ph && (c.ph[0] || c.ph[1])){
+        const pk = ctKana((c.ph[0]||'')+(c.ph[1]||'')); if(kanaIdx[pk]){ hits = uniq(kanaIdx[pk]); tier = 'kana'; }
+      }
+      if(!hits.length && ck.length >= 3){
+        hits = members.filter(function(x){ return x.full.some(function(k){ return k.length >= 3 && ck.indexOf(k) >= 0 && ck.length <= k.length + 14; }); });
+        if(hits.length) tier = CT_OTHER.test(String(c.name || '')) ? 'other' : 'contains';
+      }
+      if(!hits.length && ck.length >= 3){
+        hits = members.filter(function(x){ return x.full.some(function(k){ return k.length >= 3 && ctEd1(ck, k); }); });
+        if(hits.length) tier = 'near';
+      }
+      if(!hits.length && ck.length >= 2){
+        let cand = seiIdx[ck] || [];
+        if(!cand.length){
+          // 「安藤 使われてない」のように、名字＋メモだけのとき
+          const key = Object.keys(seiIdx).filter(function(k){ return ck.indexOf(k) === 0 && ck.length <= k.length + 10; }).sort(function(a, b){ return b.length - a.length; })[0];
+          if(key) cand = seiIdx[key];
+        }
+        if(!cand.length && ctIsKanaOnly(ck)){ cand = members.filter(function(x){ return x.seiK && x.seiK === ctKana(ck); }); }
+        if(cand.length){ if(cand.length > 4){ tooMany++; return; } hits = uniq(cand); tier = 'sei'; }
+      }
+    }
+    if(!hits.length || !nums.length){ if(!hits.length) unmatched++; return; }
+    const unused = CT_UNUSED.test(String(c.name || ''));
+    hits.forEach(function(x){
+      const m = x.m, k = m.id != null ? 'id'+m.id : 'n'+(m.sei||'')+(m.mei||'');
+      let e = byMember[k];
+      if(!e){ e = byMember[k] = {m:m, phone:[], bad:[], amb:false, tier:tier, cnames:[]}; order.push(k); }
+      if(CT_TIER[tier].rank < CT_TIER[e.tier].rank) e.tier = tier;
+      if(e.cnames.indexOf(c.name) < 0) e.cnames.push(c.name);
+      nums.forEach(function(d){
+        if(e.phone.indexOf(d) < 0) e.phone.push(d);
+        if(unused && e.bad.indexOf(d) < 0) e.bad.push(d);
+      });
+      if(hits.length > 1) e.amb = true;
     });
   });
   const entries = order.map(function(k){ return byMember[k]; });
@@ -6946,35 +7032,48 @@ function ctMatch(contacts){
     const have = [e.m.tel, e.m.tel2].map(ctDigits).filter(function(d){ return d; });
     e.have = have;
     e.news = e.phone.filter(function(d){ return have.indexOf(d) < 0; });
-    // 候補の並び：名簿の番号 → スマホの新しい番号（携帯を先に）
-    e.news.sort(function(a, b){ return (ctIsMobile(b)?1:0) - (ctIsMobile(a)?1:0); });
+    // 候補の並び：名簿の番号 → スマホの新しい番号（「使われてない」でないもの、携帯を先に）
+    e.news.sort(function(a, b){ return (e.bad.indexOf(a)>=0?1:0) - (e.bad.indexOf(b)>=0?1:0) || (ctIsMobile(b)?1:0) - (ctIsMobile(a)?1:0); });
     e.cands = have.concat(e.news);
-    e.sel = e.cands.slice(0, 2);
+    e.sel = e.cands.filter(function(d){ return have.indexOf(d) >= 0 || e.bad.indexOf(d) < 0; }).slice(0, 2);
+    e.auto = CT_TIER[e.tier].auto && !e.amb;
   });
-  return {entries:entries, unmatched:unmatched, total:contacts.length};
+  return {entries:entries, unmatched:unmatched, tooMany:tooMany, total:contacts.length};
 }
 
 /* ---------- 画面 ---------- */
 function ctSay(t){ const el = document.getElementById('ct-msg'); if(el) el.textContent = t; }
+function ctRowHtml(e, i){
+  const m = e.m, T = CT_TIER[e.tier];
+  let h = '<div class="ct-row" data-ct="' + i + '"><div class="ct-name"><b>' + cmEsc((m.sei||'')+(m.mei||'')) + '</b> <span style="font-size:11px;color:#777">'
+    + cmEsc([cmHan(m) ? cmHan(m)+'班' : '', (m.city||'')+(m.addr||'')].filter(Boolean).join('　')) + '</span></div>';
+  h += '<div style="font-size:12px;margin:2px 0"><span class="ct-tier t-' + e.tier + '">' + T.label + '</span> スマホの名前：「' + cmEsc(e.cnames.join('」「')) + '」</div>';
+  if(e.amb) h += '<div style="font-size:11px;color:#a23">同じ名前の人が名簿に複数います。この人で間違いないときだけチェックしてください。</div>';
+  e.cands.forEach(function(d){
+    const isHave = e.have.indexOf(d) >= 0, isBad = e.bad.indexOf(d) >= 0;
+    const checked = e.sel.indexOf(d) >= 0 && (isHave || e.auto) && !(e.amb && !isHave);
+    h += '<label class="ct-num"><input type="checkbox" data-ct-i="' + i + '" data-d="' + d + '"' + (checked ? ' checked' : '') + '> '
+      + cmEsc(ctFmt(d)) + ' <span class="ct-src ' + (isHave ? 'have' : 'new') + '">' + (isHave ? '名簿にある番号' : 'スマホの番号') + '</span>'
+      + (isBad ? ' <span class="ct-src bad">「使われてない」の記載あり</span>' : '') + '</label>';
+  });
+  return h + '</div>';
+}
 function ctRender(res){
   const box = document.getElementById('ct-result'); if(!box) return;
   const todo = res.entries.filter(function(e){ return e.news.length; });
+  todo.sort(function(a, b){ return CT_TIER[a.tier].rank - CT_TIER[b.tier].rank; });
   const same = res.entries.length - todo.length;
   ct.entries = todo;
-  let h = '<div style="font-size:13px;margin:6px 0">連絡先 ' + res.total + '件を読み込み → 名簿と名前が一致 <b>' + res.entries.length + '人</b>（うち、番号を確認したい人 <b>' + todo.length + '人</b>／すでに同じ番号 ' + same + '人）／一致なし ' + res.unmatched + '件</div>';
+  const sure = todo.filter(function(e){ return e.auto; }).length;
+  let h = '<div style="font-size:13px;margin:6px 0">連絡先 ' + res.total + '件を読み込み → 名簿と一致 <b>' + res.entries.length + '人</b>（番号を登録・確認したい人 <b>' + todo.length + '人</b>／すでに同じ番号 ' + same + '人）／一致なし ' + res.unmatched + '件'
+    + (res.tooMany ? '／名字だけで候補が多すぎて見送り ' + res.tooMany + '件' : '') + '</div>';
   if(!todo.length){ box.innerHTML = h + '<div style="font-size:13px;color:#555">登録・変更が必要な人はいません。</div>'; return; }
-  h += '<div style="font-size:12px;color:#666;margin-bottom:6px">チェックした番号が名簿に入ります（最大2つ。1つ目が「電話」、2つ目が「予備」）。入れたくない人は、チェックを全部外してください。</div>';
+  h += '<div style="font-size:12px;color:#666;margin-bottom:6px">チェックした番号が名簿に入ります（最大2つ。1つ目が「電話」、2つ目が「予備」）。<b>名前が一致した人（' + sure + '人）</b>は最初からチェック済みです。<b>名前が少し違う人（' + (todo.length - sure) + '人）</b>は、スマホの名前を見て、合っている人だけ自分でチェックしてください。</div>';
+  let sec = '';
   todo.forEach(function(e, i){
-    const m = e.m;
-    h += '<div class="ct-row" data-ct="' + i + '"><div class="ct-name"><b>' + cmEsc((m.sei||'')+(m.mei||'')) + '</b> <span style="font-size:11px;color:#777">'
-      + cmEsc([cmHan(m) ? cmHan(m)+'班' : '', (m.city||'')+(m.addr||'')].filter(Boolean).join('　')) + '</span></div>';
-    if(e.amb) h += '<div style="font-size:11px;color:#a23">同じ名前の人が名簿に複数います。この人で間違いないときだけチェックしてください。</div>';
-    e.cands.forEach(function(d) {
-      const isHave = e.have.indexOf(d) >= 0;
-      h += '<label class="ct-num"><input type="checkbox" data-ct-i="' + i + '" data-d="' + d + '"' + (e.sel.indexOf(d) >= 0 && !e.amb ? ' checked' : '') + '> '
-        + cmEsc(ctFmt(d)) + ' <span class="ct-src ' + (isHave ? 'have' : 'new') + '">' + (isHave ? '名簿にある番号' : 'スマホの番号') + '</span></label>';
-    });
-    h += '</div>';
+    const g = e.auto ? 'a' : 'b';
+    if(g !== sec){ sec = g; h += '<div class="ct-sec">' + (g === 'a' ? '✔ 名前が一致した人' : '？ 名前が少し違う人（確認してください）') + '</div>'; }
+    h += ctRowHtml(e, i);
   });
   h += '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-p" id="ct-apply">チェックした番号を名簿に登録する</button></div>';
   box.innerHTML = h;
