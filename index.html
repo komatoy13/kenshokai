@@ -764,7 +764,7 @@ input:focus,select:focus{outline:none;border-color:#1a6bbf;}
   <details class="vr-guide" id="ct-panel" style="display:none">
     <summary>スマホの連絡先から、名簿に電話番号を取り込む（支隊長）</summary>
     <div style="font-size:12px;line-height:1.7;margin-top:6px">
-      スマホの連絡先の名前が、名簿の「姓＋名」と同じ人を探して、電話番号を名簿に登録します。連絡先の中身は、この端末の中で照合するだけで、どこにも送りません。1人の番号が3つ以上あるときは、2つまで選びます。<br>
+      スマホの連絡先の名前が、名簿の「姓」と「名」の両方が入っている人を探して、電話番号を名簿に登録します。連絡先の中身は、この端末の中で照合するだけで、どこにも送りません。1人の番号が3つ以上あるときは、2つまで選びます。<br>
       <b>件数が多いとき（おすすめ）：連絡先ファイルで取り込む</b><br>
       ① 「連絡先」アプリ（Google連絡先）を開く → 下の「整理」（または「修正と管理」）→「エクスポート」<br>
       ② 「すべての連絡先」を選び、形式は「vCard（.vcf）」→「エクスポート」→「ダウンロード」などに保存<br>
@@ -775,6 +775,7 @@ input:focus,select:focus{outline:none;border-color:#1a6bbf;}
       <label class="btn btn-s" style="cursor:pointer">連絡先ファイル（.vcf）を選ぶ<input type="file" id="ct-file" style="display:none"></label>
       <button class="btn" id="ct-pick">連絡先を1件ずつ選ぶ（少人数向け）</button>
     </div>
+    <label style="display:block;font-size:12px;margin-top:8px"><input type="checkbox" id="ct-loose"> 候補を広げる（名字だけ・1文字違いも探す。違う人も増えます）</label>
     <div id="ct-msg" style="font-size:12px;color:#a23;margin-top:6px"></div>
     <div id="ct-result"></div>
   </details>
@@ -1186,18 +1187,23 @@ async function gasLoad(){
     const json = await res.json();
     if(!json.ok) throw new Error(json.error||'fetch失敗');
     const d = json.data;
+    const pend = gasPendingGet();   // 端末にあって、まだサーバーに送れていない変更（あるものは端末を優先する）
     dbgLog('データ取得OK roster件数=' + (d.roster ? d.roster.length : 0));
-    if(d.roster)        roster        = d.roster;
-    if(d.aggData)       aggData       = d.aggData;
-    if(d.aggHistory)    aggHistory    = d.aggHistory;
-    if(d.hHist)         hHist         = d.hHist;
-    if(d.hPeriod)       hPeriod       = d.hPeriod;
-    if(d.fukubokuPlans) fukubokuPlans = d.fukubokuPlans;
-    if(d.pendingMembers) pendingMembers = d.pendingMembers;
-    if(d.kumiMap)       kumiMap       = d.kumiMap;
-    if(d.itemModes)     itemModes     = d.itemModes;
-    if(d.hanList)       hanList       = d.hanList;
-    if(d.mailCfg && d.mailCfg.targets) mailCfg = d.mailCfg;
+    if(d.roster && !pend.roster)               roster        = d.roster;
+    if(d.aggData){
+      if(pend.aggData){ const base = aggBaseMake(d.aggData); aggData = aggMerge(d.aggData); _aggBase = base; }   // 送信前の入力は残し、ほかの人の入力は取り込む
+      else { aggData = d.aggData; _aggBase = aggBaseMake(aggData); }
+      aggBaseSave();
+    }
+    if(d.aggHistory && !pend.aggHistory)       aggHistory    = d.aggHistory;
+    if(d.hHist && !pend.hHist)                 hHist         = d.hHist;
+    if(d.hPeriod && !pend.hPeriod)             hPeriod       = d.hPeriod;
+    if(d.fukubokuPlans && !pend.fukubokuPlans) fukubokuPlans = d.fukubokuPlans;
+    if(d.pendingMembers && !pend.pendingMembers) pendingMembers = d.pendingMembers;
+    if(d.kumiMap && !pend.kumiMap)             kumiMap       = d.kumiMap;
+    if(d.itemModes && !pend.itemModes)         itemModes     = d.itemModes;
+    if(d.hanList && !pend.hanList)             hanList       = d.hanList;
+    if(d.mailCfg && d.mailCfg.targets && !pend.mailCfg) mailCfg = d.mailCfg;
     if(d.callLog && typeof d.callLog === 'object' && typeof mergeCallLog === 'function') mergeCallLog(d.callLog);
     if(d.customItems && Array.isArray(d.customItems)){
       d.customItems.forEach(x=>{ if(!items.find(i=>i.id===x.id)) items.push(x); });
@@ -1207,7 +1213,9 @@ async function gasLoad(){
       hHist:'h_hist',hPeriod:'h_period',fukubokuPlans:'fukuboku_plans',
       kumiMap:'kumi_map',itemModes:'item_modes',hanList:'han_list',
       pendingMembers:'pending_members',mailCfg:'mail_cfg'};
-    Object.entries(lsMap).forEach(([k,lk])=>{ try{if(d[k]) localStorage.setItem(lk,JSON.stringify(d[k]));}catch(e){} });
+    const nowLocal = {roster:roster,aggData:aggData,aggHistory:aggHistory,hHist:hHist,hPeriod:hPeriod,fukubokuPlans:fukubokuPlans,
+      kumiMap:kumiMap,itemModes:itemModes,hanList:hanList,pendingMembers:pendingMembers,mailCfg:mailCfg};
+    Object.entries(lsMap).forEach(([k,lk])=>{ try{if(d[k]) localStorage.setItem(lk,JSON.stringify(nowLocal[k]));}catch(e){} });
     initAggData(); rebuildAllHanSelects();
     renderItemChecks(); renderAggTable(); renderAggSummary();
     renderHCards(); renderHList(); renderRoster();
@@ -1222,7 +1230,9 @@ async function gasLoad(){
       applyRoleRestrictions();
       dbgLog('権限制限適用完了');
     }
-    updateSyncBadge('synced');
+    // 送れていなかった変更は、あらためて送る
+    Object.keys(pend).forEach(function(k){ if(nowLocal[k] !== undefined) gasSave(k, nowLocal[k]); else if(k==='callLog') gasSave(k, callLog); });
+    if(!Object.keys(pend).length) updateSyncBadge('synced');
   } catch(err) {
     dbgLog('エラー: ' + err.message);
     updateSyncBadge('error', err.message);
@@ -1247,19 +1257,78 @@ async function gasSaveAsync(gasKey, value){
   return await res.json();
 }
 
-const _syncTimers = {};
+// ---- 未送信の印（送れるまで端末の内容を守る） ----
+function gasPendingGet(){ try{ return JSON.parse(localStorage.getItem('gas_pending')||'{}') || {}; }catch(e){ return {}; } }
+function gasPendingPut(o){ try{ localStorage.setItem('gas_pending', JSON.stringify(o)); }catch(e){} }
+
+// ---- 集計（aggData）は「人ごと」に合体する：自分が触った人だけ上書きし、ほかの人の入力は残す ----
+let _aggBase = null;   // 最後にサーバーと合わせた時点の、人ごとの中身（JSON文字列）
+try{ _aggBase = JSON.parse(localStorage.getItem('agg_base') || 'null'); }catch(e){ _aggBase = null; }
+function aggBaseMake(src){ const b = {}; Object.keys(src || {}).forEach(function(k){ b[k] = JSON.stringify(src[k]); }); return b; }
+function aggBaseSave(){ try{ localStorage.setItem('agg_base', JSON.stringify(_aggBase || {})); }catch(e){} }
+function aggTouchedKeys(){
+  return Object.keys(aggData).filter(function(k){ return !_aggBase || _aggBase[k] !== JSON.stringify(aggData[k]); });
+}
+function aggMerge(server){
+  const out = Object.assign({}, server || {});
+  aggTouchedKeys().forEach(function(k){ out[k] = aggData[k]; });
+  if(_aggBase) Object.keys(_aggBase).forEach(function(k){ if(!(k in aggData)) delete out[k]; });   // こちらで消した人は消す
+  return out;
+}
+async function aggPush(){
+  let merged = null;
+  try{
+    const res = await fetch(GAS_URL + '?t=' + Date.now());
+    const json = await res.json();
+    if(json && json.ok && json.data && json.data.aggData) merged = aggMerge(json.data.aggData);
+  }catch(e){}
+  if(!merged) merged = JSON.parse(JSON.stringify(aggData));            // サーバーの内容が取れなければ、端末の内容をそのまま送る（従来どおり）
+  const snapshot = JSON.parse(JSON.stringify(merged));
+  const r = await gasSaveAsync('aggData', snapshot);
+  if(r && r.ok === false) throw new Error(r.error || '保存失敗');
+  // 送れたので、ほかの人が変えた分を、いまの画面にも取り込む（その間に自分が触った人は触らない）
+  let changed = false;
+  const touchedNow = aggTouchedKeys();
+  Object.keys(snapshot).forEach(function(k){
+    if(touchedNow.indexOf(k) < 0 && JSON.stringify(aggData[k]) !== JSON.stringify(snapshot[k])){ aggData[k] = snapshot[k]; changed = true; }
+  });
+  _aggBase = _aggBase || {};
+  Object.keys(snapshot).forEach(function(k){ if(touchedNow.indexOf(k) < 0 || JSON.stringify(aggData[k]) === JSON.stringify(snapshot[k])) _aggBase[k] = JSON.stringify(snapshot[k]); });
+  Object.keys(_aggBase).forEach(function(k){ if(!(k in snapshot)) delete _aggBase[k]; });
+  aggBaseSave();
+  if(changed){
+    try{ localStorage.setItem('agg_data', JSON.stringify(aggData)); }catch(e){}
+    try{ renderAggTable(); renderAggSummary(); }catch(e){}
+  }
+}
+
+const _syncTimers = {}, _syncVals = {}, _syncSeq = {};
+async function gasSyncNow(gasKey){
+  const value = _syncVals[gasKey], seq = _syncSeq[gasKey];
+  try {
+    if(gasKey === 'aggData') await aggPush();
+    else await gasSaveAsync(gasKey, JSON.parse(JSON.stringify(value)));   // 送る時点の内容で保存
+    if(_syncSeq[gasKey] === seq){ const p = gasPendingGet(); delete p[gasKey]; gasPendingPut(p); }
+    if(!Object.keys(gasPendingGet()).length) updateSyncBadge('synced');
+  } catch(err) { updateSyncBadge('error', err.message); }
+}
 function gasSave(gasKey, value){
   if(!GAS_URL) return;
   clearTimeout(_syncTimers[gasKey]);
   updateSyncBadge('syncing');
-  _syncTimers[gasKey] = setTimeout(async ()=>{
-    try {
-      const snapshot = JSON.parse(JSON.stringify(value)); // タイマー内でスナップショット
-      await gasSaveAsync(gasKey, snapshot);
-      updateSyncBadge('synced');
-    } catch(err) { updateSyncBadge('error', err.message); }
-  }, 3000);
+  _syncVals[gasKey] = value;
+  _syncSeq[gasKey] = (_syncSeq[gasKey] || 0) + 1;
+  const p = gasPendingGet(); p[gasKey] = Date.now(); gasPendingPut(p);   // 送れるまでの印（リロードしても端末の内容を優先する）
+  _syncTimers[gasKey] = setTimeout(function(){ delete _syncTimers[gasKey]; gasSyncNow(gasKey); }, 1500);
 }
+// 画面を閉じる・別のアプリに切り替える前に、待っている分をすぐ送る
+function gasFlush(){
+  Object.keys(_syncTimers).forEach(function(k){ clearTimeout(_syncTimers[k]); delete _syncTimers[k]; gasSyncNow(k); });
+}
+try{
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') gasFlush(); });
+  window.addEventListener('pagehide', gasFlush);
+}catch(e){}
 
 </script>
 <script>
@@ -6877,7 +6946,7 @@ async function vrSearchAndAdd(){
    ・連絡先は端末の中で名簿と照合するだけで、どこにも送らず、保存もしない（保存されるのは、選んだ電話番号だけ）
    ・名前が名簿の「姓＋名」と一致した人だけが対象。1人の番号が3つ以上あるときは、2つまで選ぶ（名簿は 電話＋予備 の2つ） */
 
-const ct = {entries:[]};
+const ct = {entries:[], contacts:[]};
 
 // 旧字体・異体字をそろえる（髙→高、﨑→崎、邊→辺 など）
 const CT_VARIANT = {'髙':'高','﨑':'崎','嵜':'崎','邊':'辺','邉':'辺','齋':'斎','齊':'斎','斉':'斎','澤':'沢','嶋':'島','嶌':'島','濱':'浜','濵':'浜','廣':'広','國':'国','德':'徳','櫻':'桜','條':'条','關':'関','內':'内','淺':'浅','瀧':'滝','彌':'弥','眞':'真','惠':'恵','榮':'栄','瀨':'瀬','冨':'富','增':'増','實':'実','稻':'稲','藏':'蔵','圓':'円','寬':'寛','賴':'頼','讓':'譲','讚':'讃','總':'総','產':'産','藝':'芸','神':'神','福':'福','渚':'渚','ヶ':'ケ','ヵ':'ケ','之':'之'};
@@ -6969,10 +7038,10 @@ function ctParseVcf(text){
 const CT_TIER = {exact:{rank:0, label:'名前が一致', auto:true}, kana:{rank:0, label:'ふりがなで一致', auto:true}, contains:{rank:1, label:'名前＋メモ付きで一致', auto:true},
   near:{rank:2, label:'1文字違い', auto:false}, other:{rank:2, label:'家族・勤務先などの記載あり', auto:false}, sei:{rank:3, label:'名字だけ一致', auto:false}};
 // contacts: [{name, tel:[…], ph:[姓のよみ,名のよみ]}] → entries: 名簿の人ごとに番号をまとめる
-function ctMatch(contacts){
+function ctMatch(contacts, loose){
   const members = roster.map(function(m){
     const sei = ctNameKey(m.sei), mei = ctNameKey(m.mei);
-    return {m:m, sei:sei, full:[sei+mei, mei+sei].filter(function(x, i, a){ return x && a.indexOf(x) === i; }),
+    return {m:m, sei:sei, mei:mei, full:[sei+mei, mei+sei].filter(function(x, i, a){ return x && a.indexOf(x) === i; }),
       kana:[ctKana((m.seiK||'')+(m.meiK||'')), ctKana((m.meiK||'')+(m.seiK||''))].filter(function(x){ return x.length >= 3; }), seiK:ctKana(m.seiK||'')};
   });
   const fullIdx = {}, kanaIdx = {}, seiIdx = {};
@@ -6994,14 +7063,18 @@ function ctMatch(contacts){
         const pk = ctKana((c.ph[0]||'')+(c.ph[1]||'')); if(kanaIdx[pk]){ hits = uniq(kanaIdx[pk]); tier = 'kana'; }
       }
       if(!hits.length && ck.length >= 3){
-        hits = members.filter(function(x){ return x.full.some(function(k){ return k.length >= 3 && ck.indexOf(k) >= 0 && ck.length <= k.length + 14; }); });
+        // 姓と名の両方が入っている（続いていなくてもよい。名が1文字のときは続いている場合だけ）
+        hits = members.filter(function(x){
+          if(x.full.some(function(k){ return k.length >= 3 && ck.indexOf(k) >= 0 && ck.length <= k.length + 14; })) return true;
+          return x.sei.length >= 1 && x.mei.length >= 2 && ck.indexOf(x.sei) >= 0 && ck.indexOf(x.mei) >= 0 && ck.length <= x.sei.length + x.mei.length + 14;
+        });
         if(hits.length) tier = CT_OTHER.test(String(c.name || '')) ? 'other' : 'contains';
       }
-      if(!hits.length && ck.length >= 3){
+      if(!hits.length && loose && ck.length >= 3){
         hits = members.filter(function(x){ return x.full.some(function(k){ return k.length >= 3 && ctEd1(ck, k); }); });
         if(hits.length) tier = 'near';
       }
-      if(!hits.length && ck.length >= 2){
+      if(!hits.length && loose && ck.length >= 2){
         let cand = seiIdx[ck] || [];
         if(!cand.length){
           // 「安藤 使われてない」のように、名字＋メモだけのとき
@@ -7078,10 +7151,12 @@ function ctRender(res){
   h += '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-p" id="ct-apply">チェックした番号を名簿に登録する</button></div>';
   box.innerHTML = h;
 }
+function ctLoose(){ const c = document.getElementById('ct-loose'); return !!(c && c.checked); }
 function ctHandle(contacts){
   if(!isSocho()){ ctSay('この機能は支隊長のみ使えます'); return; }
   if(!contacts.length){ ctSay('連絡先として読み込めませんでした。連絡先アプリで書き出した「.vcf」ファイルを選んでください'); return; }
-  ctRender(ctMatch(contacts));
+  ct.contacts = contacts;
+  ctRender(ctMatch(contacts, ctLoose()));
   ctSay('');
 }
 async function ctPick(){
@@ -7120,6 +7195,7 @@ document.addEventListener('click', function(e){
 });
 document.addEventListener('change', function(e){
   const t = e.target; if(!t) return;
+  if(t.id === 'ct-loose'){ if(ct.contacts.length) ctRender(ctMatch(ct.contacts, ctLoose())); return; }
   if(t.id === 'ct-file' && t.files && t.files[0]){
     const f = t.files[0]; const rd = new FileReader();
     rd.onload = function(){ ctHandle(ctParseVcf(rd.result)); t.value = ''; };
